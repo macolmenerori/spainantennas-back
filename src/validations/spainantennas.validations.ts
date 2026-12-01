@@ -408,3 +408,17 @@ export const getStatsValidation: ValidationChain[] = [
   enumListQuery('type', TRANSMITTER_TYPES),
   enumListQuery('technology', TRANSMITTER_TECHNOLOGIES)
 ];
+
+// Query parameters accepted by GET /map. Anything else is rejected.
+const MAP_QUERY_KEYS = ['status', 'type', 'technology'] as const;
+
+/**
+ * GET /map query: the `status`, `type` and `technology` filters (same rules as
+ * GET /placement). No pagination. Read sanitized values with `matchedData()`.
+ */
+export const getMapValidation: ValidationChain[] = [
+  query().custom(onlyKeys(MAP_QUERY_KEYS, 'query parameter')),
+  enumListQuery('status', PLACEMENT_STATUSES),
+  enumListQuery('type', TRANSMITTER_TYPES),
+  enumListQuery('technology', TRANSMITTER_TECHNOLOGIES)
+];

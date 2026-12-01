@@ -9,7 +9,8 @@ vi.mock('./models/spainantennasModel', () => ({
     countDocuments: vi.fn(),
     findById: vi.fn(),
     updateOne: vi.fn(),
-    exists: vi.fn()
+    exists: vi.fn(),
+    aggregate: vi.fn()
   }
 }));
 
@@ -48,6 +49,7 @@ let model: {
   findById: ReturnType<typeof vi.fn>;
   updateOne: ReturnType<typeof vi.fn>;
   exists: ReturnType<typeof vi.fn>;
+  aggregate: ReturnType<typeof vi.fn>;
 };
 let lean: ReturnType<typeof vi.fn>;
 
@@ -317,6 +319,77 @@ describe('stats', () => {
 
   it('allows only GET', async () => {
     const res = await request(app).post(STATS_URL).send({});
+
+    expect(res.status).toBe(405);
+    expect(res.headers.allow).toBe('GET');
+  });
+});
+
+describe('map', () => {
+  const MAP_URL = '/api/v1/map';
+  const ID = '507f1f77bcf86cd799439011';
+
+  beforeEach(() => {
+    model.aggregate.mockResolvedValue([
+      { _id: ID, lon: -3.5063, lat: 40.3113, technologies: ['TDT'] }
+    ]);
+  });
+
+  it('returns located placements as GeoJSON without a token', async () => {
+    auth.deny = true;
+
+    const res = await request(app).get(`${MAP_URL}?technology=TDT`);
+
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/^application\/json/);
+    expect(res.body).toEqual({
+      status: 'success',
+      total: 1,
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [-3.5063, 40.3113] },
+            properties: { id: ID, technologies: ['TDT'] }
+          }
+        ]
+      }
+    });
+    expect(model.aggregate.mock.calls[0][0][0]).toEqual({
+      $match: {
+        transmitters: { $elemMatch: { technology: { $in: ['TDT'] } } },
+        'location.lat': { $ne: null }
+      }
+    });
+  });
+
+  it('is cacheable for 5 minutes and revalidates with its ETag', async () => {
+    const first = await request(app).get(MAP_URL);
+
+    expect(first.status).toBe(200);
+    expect(first.headers['cache-control']).toBe('public, max-age=300');
+    expect(first.headers.etag).toBeDefined();
+
+    const second = await request(app).get(MAP_URL).set('If-None-Match', first.headers.etag);
+
+    expect(second.status).toBe(304);
+    expect(second.text).toBe('');
+  });
+
+  it('rejects unknown query parameters', async () => {
+    const res = await request(app).get(`${MAP_URL}?perPage=100`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([
+      expect.objectContaining({ msg: 'Unknown query parameter(s): perPage' })
+    ]);
+    expect(res.headers['cache-control']).toBeUndefined();
+    expect(model.aggregate).not.toHaveBeenCalled();
+  });
+
+  it('allows only GET', async () => {
+    const res = await request(app).post(MAP_URL).send({});
 
     expect(res.status).toBe(405);
     expect(res.headers.allow).toBe('GET');

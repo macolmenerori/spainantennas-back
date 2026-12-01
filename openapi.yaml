@@ -1095,6 +1095,85 @@ paths:
               example:
                 status: error
                 message: Internal server error
+  /map:
+    get:
+      summary: Located placements as GeoJSON
+      description: >
+        Public GeoJSON FeatureCollection of every placement with coordinates
+        that matches the optional filters, for the map (the front clusters it
+        client-side). Not paginated, sorted by placement id. Placements without
+        coordinates are left out. Filters are ANDed and comma lists match any of
+        their values (max 100 values). Transmitter filters (type, technology)
+        must match the same transmitter; a placement appears once however many
+        of its transmitters match. Each parameter may appear once and cannot be
+        empty; unknown parameters are rejected. Responses may be cached by the
+        browser for 5 minutes and carry an ETag (If-None-Match revalidation
+        answers 304).
+      tags:
+        - Map
+      parameters:
+        - in: query
+          name: status
+          description: Placement status, comma-separated list of active, inactive, unknown
+          schema:
+            type: string
+            example: active
+        - in: query
+          name: type
+          description: Comma-separated list of TV, radio
+          schema:
+            type: string
+            example: radio
+        - in: query
+          name: technology
+          description: Comma-separated list of AM-LW, AM-MW, FM, TDT, DAB+ (encode + as %2B)
+          schema:
+            type: string
+            example: FM,AM-MW,AM-LW
+      responses:
+        '200':
+          description: Matching located placements (empty features when nothing matches)
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: public, max-age=300
+            ETag:
+              schema:
+                type: string
+                example: W/"1a2b3-Xyz"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MapResponse'
+        '304':
+          description: Not modified (If-None-Match matched the current ETag)
+        '400':
+          description: Invalid query (unknown, repeated or empty parameter, bad value)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              example:
+                status: fail
+                message: Invalid input data
+                errors:
+                  - type: field
+                    value: DAB
+                    msg: 'technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+'
+                    path: technology
+                    location: query
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                status: error
+                message: Internal server error
 components:
   securitySchemes:
     bearerAuth:
@@ -1502,4 +1581,75 @@ components:
           description: Failed items, sorted by index
           items:
             $ref: '#/components/schemas/ImportError'
+    MapFeature:
+      type: object
+      description: One located placement as a GeoJSON Point feature
+      properties:
+        type:
+          type: string
+          enum:
+            - Feature
+        geometry:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - Point
+            coordinates:
+              type: array
+              description: '[lon, lat], as stored'
+              minItems: 2
+              maxItems: 2
+              items:
+                type: number
+              example:
+                - -3.5063
+                - 40.3113
+        properties:
+          type: object
+          properties:
+            id:
+              type: string
+              description: MongoDB ObjectId of the placement
+              example: 507f1f77bcf86cd799439011
+            technologies:
+              type: array
+              description: >
+                Distinct technologies of the placement's transmitters, in the
+                order AM-LW, AM-MW, FM, TDT, DAB+. Always all of them, even when
+                filtered; empty when the placement has no transmitters.
+              items:
+                type: string
+                enum:
+                  - AM-LW
+                  - AM-MW
+                  - FM
+                  - TDT
+                  - DAB+
+              example:
+                - FM
+    MapResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: success
+        total:
+          type: integer
+          minimum: 0
+          description: Number of features
+          example: 3372
+        data:
+          type: object
+          description: GeoJSON FeatureCollection
+          properties:
+            type:
+              type: string
+              enum:
+                - FeatureCollection
+            features:
+              type: array
+              items:
+                $ref: '#/components/schemas/MapFeature'
 tags: []

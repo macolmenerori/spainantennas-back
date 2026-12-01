@@ -9,6 +9,7 @@ import { accentInsensitiveRegex } from '../utils/filters';
 import {
   createPlacementValidation,
   exportPlacementsValidation,
+  getMapValidation,
   getPlacementsValidation,
   getStatsValidation,
   getTransmittersValidation,
@@ -24,6 +25,7 @@ import {
   deleteTransmitter,
   exportFilename,
   exportPlacements,
+  getMap,
   getPlacements,
   getStats,
   getTransmitters,
@@ -1462,6 +1464,161 @@ describe('getStats', () => {
     countDocumentsMock.mockRejectedValue(new Error('connection lost'));
 
     const res = await runStats({});
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ status: 'error', message: 'Internal server error' });
+  });
+});
+
+/**
+ * Runs the GET /map validation, then getMap, and resolves once it responds.
+ */
+const runMap = async (query: Record<string, unknown>) => {
+  const req = { query } as unknown as Request;
+  for (const chain of getMapValidation) {
+    await chain.run(req);
+  }
+  return new Promise<Response>((resolve) => {
+    const res = {} as Response;
+    res.status = vi.fn().mockReturnValue(res);
+    res.set = vi.fn().mockReturnValue(res);
+    res.json = vi.fn().mockImplementation(() => {
+      resolve(res);
+      return res;
+    });
+    getMap(req, res, vi.fn());
+  });
+};
+
+describe('getMap', () => {
+  const ID_1 = '507f1f77bcf86cd799439011';
+  const ID_2 = '507f1f77bcf86cd799439012';
+  const LOCATED = { 'location.lat': { $ne: null } };
+
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    aggregateMock.mockReset();
+    aggregateMock.mockResolvedValue([
+      { _id: new mongoose.Types.ObjectId(ID_1), lon: -3.5063, lat: 40.3113, technologies: ['FM'] },
+      { _id: new mongoose.Types.ObjectId(ID_2), lon: 2.1734, lat: 41.3851, technologies: [] }
+    ] as never);
+  });
+
+  // The $match stage of the aggregation getMap ran
+  const matchStage = () => (aggregateMock.mock.calls[0][0] as object[])[0];
+
+  it('sorts by _id and projects coordinates and distinct technologies', async () => {
+    await runMap({});
+
+    expect(aggregateMock).toHaveBeenCalledWith([
+      { $match: LOCATED },
+      { $sort: { _id: 1 } },
+      {
+        $project: {
+          lon: '$location.lon',
+          lat: '$location.lat',
+          technologies: {
+            $filter: {
+              input: ['AM-LW', 'AM-MW', 'FM', 'TDT', 'DAB+'],
+              cond: { $in: ['$$this', { $ifNull: ['$transmitters.technology', []] }] }
+            }
+          }
+        }
+      }
+    ]);
+  });
+
+  it('filters by placement status', async () => {
+    await runMap({ status: 'active,unknown' });
+
+    expect(matchStage()).toEqual({
+      $match: { status: { $in: ['active', 'unknown'] }, ...LOCATED }
+    });
+  });
+
+  it('combines transmitter filters in a single $elemMatch', async () => {
+    await runMap({ status: 'active', type: 'radio', technology: 'FM, DAB+' });
+
+    expect(matchStage()).toEqual({
+      $match: {
+        status: { $in: ['active'] },
+        transmitters: {
+          $elemMatch: { type: { $in: ['radio'] }, technology: { $in: ['FM', 'DAB+'] } }
+        },
+        ...LOCATED
+      }
+    });
+  });
+
+  it('responds 200 with a FeatureCollection of [lon, lat] points', async () => {
+    const res = await runMap({});
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'success',
+      total: 2,
+      data: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [-3.5063, 40.3113] },
+            properties: { id: ID_1, technologies: ['FM'] }
+          },
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [2.1734, 41.3851] },
+            properties: { id: ID_2, technologies: [] }
+          }
+        ]
+      }
+    });
+  });
+
+  it('lets the browser cache the response for 5 minutes', async () => {
+    const res = await runMap({});
+
+    expect(res.set).toHaveBeenCalledWith('Cache-Control', 'public, max-age=300');
+  });
+
+  it('responds 200 with no features when nothing matches', async () => {
+    aggregateMock.mockResolvedValue([] as never);
+
+    const res = await runMap({ technology: 'AM-LW' });
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      status: 'success',
+      total: 0,
+      data: { type: 'FeatureCollection', features: [] }
+    });
+  });
+
+  it.each([
+    [{ page: '1' }, 'Unknown query parameter(s): page'],
+    [{ id: ID_1 }, 'Unknown query parameter(s): id'],
+    [{ technology: 'DAB' }, 'technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+'],
+    [{ status: '' }, 'status cannot be empty'],
+    [{ type: ['TV', 'radio'] }, 'type must be given only once']
+  ])('responds 400 without querying the DB for %o', async (query, msg) => {
+    const res = await runMap(query);
+
+    expect(aggregateMock).not.toHaveBeenCalled();
+    expect(res.set).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'fail',
+        message: 'Invalid input data',
+        errors: [expect.objectContaining({ msg })]
+      })
+    );
+  });
+
+  it('responds 500 on DB errors', async () => {
+    aggregateMock.mockRejectedValue(new Error('connection lost'));
+
+    const res = await runMap({});
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({ status: 'error', message: 'Internal server error' });
