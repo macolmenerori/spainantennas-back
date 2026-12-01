@@ -1,7 +1,7 @@
 openapi: 3.0.0
 info:
   title: Spainantennas API
-  version: 1.0.0
+  version: 1.1.0
   description: API for managing Spainantennas project
 servers:
   - url: /api/v1
@@ -93,44 +93,44 @@ paths:
             maxLength: 200
             example: rtve
       responses:
-        '200':
+        "200":
           description: Page of placements (full, or summary with fields=summary)
           content:
             application/json:
               schema:
                 allOf:
-                  - $ref: '#/components/schemas/ListMeta'
+                  - $ref: "#/components/schemas/ListMeta"
                   - type: object
                     properties:
                       results:
                         type: array
                         items:
                           oneOf:
-                            - $ref: '#/components/schemas/Placement'
-                            - $ref: '#/components/schemas/PlacementSummary'
-        '400':
+                            - $ref: "#/components/schemas/Placement"
+                            - $ref: "#/components/schemas/PlacementSummary"
+        "400":
           description: Invalid query (unknown, repeated or empty parameter, bad value)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
                 errors:
                   - type: field
                     value: FM,XYZ
-                    msg: 'technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+'
+                    msg: "technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+"
                     path: technology
                     location: query
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
@@ -149,7 +149,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PlacementInput'
+              $ref: "#/components/schemas/PlacementInput"
             example:
               status: active
               siteOperator: Cellnex
@@ -157,7 +157,7 @@ paths:
                 lat: 40.4168
                 lon: -3.7038
                 altM: 657
-              postcode: '28001'
+              postcode: "28001"
               transmitters:
                 - type: radio
                   technology: FM
@@ -168,7 +168,7 @@ paths:
                   source: Ministry FM list
               source: Ministry station data
       responses:
-        '201':
+        "201":
           description: Placement created
           content:
             application/json:
@@ -182,13 +182,13 @@ paths:
                     type: object
                     properties:
                       placement:
-                        $ref: '#/components/schemas/Placement'
-        '400':
+                        $ref: "#/components/schemas/Placement"
+        "400":
           description: Validation error or malformed JSON body
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
@@ -198,41 +198,41 @@ paths:
                     msg: lat must be between 27 and 44
                     path: location.lat
                     location: body
-        '401':
+        "401":
           description: Missing, malformed or rejected token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: You are not logged in! Please log in to get access.
-        '413':
+        "413":
           description: Body larger than 1 MB
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: Request body too large
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
-        '503':
+        "503":
           description: Authentication service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Authentication service unavailable
@@ -261,8 +261,8 @@ paths:
           schema:
             type: string
             enum:
-              - 'true'
-              - 'false'
+              - "true"
+              - "false"
       requestBody:
         required: true
         content:
@@ -280,7 +280,7 @@ paths:
                     curl: -F "file=@TV.json;type=application/json"). At most
                     IMPORT_MAX_SIZE_MB. No other field is allowed.
       responses:
-        '200':
+        "200":
           description: >
             Dry run with at least one valid item (ImportDryRunSummary), or an
             empty array (ImportSummary or ImportDryRunSummary with zero counts)
@@ -288,8 +288,8 @@ paths:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/ImportDryRunSummary'
-                  - $ref: '#/components/schemas/ImportSummary'
+                  - $ref: "#/components/schemas/ImportDryRunSummary"
+                  - $ref: "#/components/schemas/ImportSummary"
               example:
                 status: success
                 dryRun: true
@@ -297,21 +297,21 @@ paths:
                 failed: 1
                 errors:
                   - index: 3
-                    message: 'location.lat: lat must be between 27 and 44'
-        '201':
+                    message: "location.lat: lat must be between 27 and 44"
+        "201":
           description: At least one placement inserted; failed items listed
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ImportSummary'
+                $ref: "#/components/schemas/ImportSummary"
               example:
                 status: success
                 inserted: 4480
                 failed: 1
                 errors:
                   - index: 3
-                    message: 'location.lat: lat must be between 27 and 44'
-        '400':
+                    message: "location.lat: lat must be between 27 and 44"
+        "400":
           description: >
             No item inserted (ImportSummary) or, in a dry run, none valid
             (ImportDryRunSummary); invalid query (ValidationErrorResponse); or a
@@ -321,10 +321,10 @@ paths:
             application/json:
               schema:
                 oneOf:
-                  - $ref: '#/components/schemas/ImportSummary'
-                  - $ref: '#/components/schemas/ImportDryRunSummary'
-                  - $ref: '#/components/schemas/ValidationErrorResponse'
-                  - $ref: '#/components/schemas/ErrorResponse'
+                  - $ref: "#/components/schemas/ImportSummary"
+                  - $ref: "#/components/schemas/ImportDryRunSummary"
+                  - $ref: "#/components/schemas/ValidationErrorResponse"
+                  - $ref: "#/components/schemas/ErrorResponse"
               examples:
                 nothingImported:
                   value:
@@ -334,55 +334,55 @@ paths:
                     failed: 1
                     errors:
                       - index: 0
-                        message: 'Unknown field: foo'
+                        message: "Unknown field: foo"
                 invalidJson:
                   value:
                     status: fail
                     message: Invalid JSON file
-        '401':
+        "401":
           description: Missing, malformed or rejected token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: You are not logged in! Please log in to get access.
-        '413':
+        "413":
           description: File larger than IMPORT_MAX_SIZE_MB
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: File too large
-        '415':
+        "415":
           description: File not sent as application/json
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: File must be application/json
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error (earlier batches may already be inserted)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
-        '503':
+        "503":
           description: Authentication service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Authentication service unavailable
@@ -411,7 +411,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PlacementUpdateInput'
+              $ref: "#/components/schemas/PlacementUpdateInput"
             example:
               status: inactive
               siteOperator: Cellnex
@@ -419,10 +419,10 @@ paths:
                 lat: 40.4168
                 lon: -3.7038
                 altM: 657
-              postcode: '28001'
+              postcode: "28001"
               source: Ministry station data
       responses:
-        '200':
+        "200":
           description: Placement updated, returned with its transmitters
           content:
             application/json:
@@ -436,13 +436,13 @@ paths:
                     type: object
                     properties:
                       placement:
-                        $ref: '#/components/schemas/Placement'
-        '400':
+                        $ref: "#/components/schemas/Placement"
+        "400":
           description: Invalid id, validation error or malformed JSON body
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
@@ -452,50 +452,50 @@ paths:
                     msg: transmitters cannot be changed here; use the transmitter endpoints
                     path: transmitters
                     location: body
-        '401':
+        "401":
           description: Missing, malformed or rejected token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: You are not logged in! Please log in to get access.
-        '404':
+        "404":
           description: No placement with that id
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: No placement found with that ID
-        '413':
+        "413":
           description: Body larger than 1 MB
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: Request body too large
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
-        '503':
+        "503":
           description: Authentication service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Authentication service unavailable
@@ -517,14 +517,14 @@ paths:
             type: string
             example: 507f1f77bcf86cd799439011
       responses:
-        '204':
+        "204":
           description: Placement deleted (no body)
-        '400':
+        "400":
           description: Invalid id
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
@@ -534,41 +534,41 @@ paths:
                     msg: id must be a valid MongoDB ObjectId
                     path: id
                     location: params
-        '401':
+        "401":
           description: Missing, malformed or rejected token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: You are not logged in! Please log in to get access.
-        '404':
+        "404":
           description: No placement with that id
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: No placement found with that ID
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
-        '503':
+        "503":
           description: Authentication service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Authentication service unavailable
@@ -654,25 +654,25 @@ paths:
             maxLength: 200
             example: rtve
       responses:
-        '200':
+        "200":
           description: Page of transmitters
           content:
             application/json:
               schema:
                 allOf:
-                  - $ref: '#/components/schemas/ListMeta'
+                  - $ref: "#/components/schemas/ListMeta"
                   - type: object
                     properties:
                       results:
                         type: array
                         items:
-                          $ref: '#/components/schemas/TransmitterListItem'
-        '400':
+                          $ref: "#/components/schemas/TransmitterListItem"
+        "400":
           description: Invalid query (unknown, repeated or empty parameter, bad value)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
@@ -683,14 +683,14 @@ paths:
                       them)
                     path: placementId
                     location: query
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
@@ -726,7 +726,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TransmitterInput'
+              $ref: "#/components/schemas/TransmitterInput"
             example:
               type: radio
               technology: FM
@@ -736,7 +736,7 @@ paths:
               powerKw: 10
               source: Ministry FM list
       responses:
-        '200':
+        "200":
           description: Transmitter updated
           content:
             application/json:
@@ -750,39 +750,39 @@ paths:
                     type: object
                     properties:
                       transmitter:
-                        $ref: '#/components/schemas/Transmitter'
-        '400':
+                        $ref: "#/components/schemas/Transmitter"
+        "400":
           description: Invalid placementId or transmitterId, validation error or malformed
             JSON body
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
                 errors:
                   - type: field
-                    value: '88.2'
+                    value: "88.2"
                     msg: frequencykHz must be a number
                     path: frequencykHz
                     location: body
-        '401':
+        "401":
           description: Missing, malformed or rejected token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: You are not logged in! Please log in to get access.
-        '404':
+        "404":
           description: No placement with that placementId, or no transmitter with that
             transmitterId in it
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               examples:
                 placement:
                   value:
@@ -792,32 +792,32 @@ paths:
                   value:
                     status: fail
                     message: No transmitter found with that ID
-        '413':
+        "413":
           description: Body larger than 1 MB
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: Request body too large
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
-        '503':
+        "503":
           description: Authentication service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Authentication service unavailable
@@ -847,14 +847,14 @@ paths:
             type: string
             example: 507f1f77bcf86cd799439012
       responses:
-        '204':
+        "204":
           description: Transmitter deleted (no body)
-        '400':
+        "400":
           description: Invalid placementId or transmitterId
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
@@ -864,22 +864,22 @@ paths:
                     msg: transmitterId must be a valid MongoDB ObjectId
                     path: transmitterId
                     location: params
-        '401':
+        "401":
           description: Missing, malformed or rejected token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: You are not logged in! Please log in to get access.
-        '404':
+        "404":
           description: No placement with that placementId, or no transmitter with that
             transmitterId in it
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               examples:
                 placement:
                   value:
@@ -889,23 +889,23 @@ paths:
                   value:
                     status: fail
                     message: No transmitter found with that ID
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
-        '503':
+        "503":
           description: Authentication service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Authentication service unavailable
@@ -961,11 +961,11 @@ paths:
           schema:
             type: string
             enum:
-              - 'true'
-              - 'false'
-            default: 'false'
+              - "true"
+              - "false"
+            default: "false"
       responses:
-        '200':
+        "200":
           description: JSON array of placements, as an attachment ([] when nothing matches)
           headers:
             Content-Disposition:
@@ -977,48 +977,48 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Placement'
-        '400':
+                  $ref: "#/components/schemas/Placement"
+        "400":
           description: Invalid query
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
                 errors:
                   - type: field
                     value: DAB
-                    msg: 'technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+'
+                    msg: "technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+"
                     path: technology
                     location: query
-        '401':
+        "401":
           description: Missing, malformed or rejected token
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: fail
                 message: You are not logged in! Please log in to get access.
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error (before the download starts)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
-        '503':
+        "503":
           description: Authentication service unavailable
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Authentication service unavailable
@@ -1055,7 +1055,7 @@ paths:
             type: string
             example: FM,DAB%2B
       responses:
-        '200':
+        "200":
           description: Number of matching placements (0 when nothing matches)
           content:
             application/json:
@@ -1069,29 +1069,29 @@ paths:
                     type: integer
                     minimum: 0
                     example: 23
-        '400':
+        "400":
           description: Invalid query (unknown, repeated or empty parameter, bad value)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
                 errors:
                   - type: field
                     value: DAB
-                    msg: 'technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+'
+                    msg: "technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+"
                     path: technology
                     location: query
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
@@ -1131,7 +1131,7 @@ paths:
             type: string
             example: FM,AM-MW,AM-LW
       responses:
-        '200':
+        "200":
           description: Matching located placements (empty features when nothing matches)
           headers:
             Cache-Control:
@@ -1145,32 +1145,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MapResponse'
-        '304':
+                $ref: "#/components/schemas/MapResponse"
+        "304":
           description: Not modified (If-None-Match matched the current ETag)
-        '400':
+        "400":
           description: Invalid query (unknown, repeated or empty parameter, bad value)
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ValidationErrorResponse'
+                $ref: "#/components/schemas/ValidationErrorResponse"
               example:
                 status: fail
                 message: Invalid input data
                 errors:
                   - type: field
                     value: DAB
-                    msg: 'technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+'
+                    msg: "technology must be one of: AM-LW, AM-MW, FM, TDT, DAB+"
                     path: technology
                     location: query
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-        '500':
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
           description: Internal server error
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: "#/components/schemas/ErrorResponse"
               example:
                 status: error
                 message: Internal server error
@@ -1203,7 +1203,7 @@ components:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/ErrorResponse'
+            $ref: "#/components/schemas/ErrorResponse"
           example:
             status: fail
             message: Too many requests, please try again later
@@ -1289,7 +1289,7 @@ components:
               type: string
               description: MongoDB ObjectId
               example: 507f1f77bcf86cd799439012
-        - $ref: '#/components/schemas/TransmitterInput'
+        - $ref: "#/components/schemas/TransmitterInput"
     PlacementInput:
       type: object
       additionalProperties: false
@@ -1315,18 +1315,18 @@ components:
           description: Use "unknown" if not known
           example: Cellnex
         location:
-          $ref: '#/components/schemas/Location'
+          $ref: "#/components/schemas/Location"
         postcode:
           type: string
           nullable: true
           pattern: ^\d{5}$
           description: Omitted means null
-          example: '28001'
+          example: "28001"
         transmitters:
           type: array
           description: Omitted means empty
           items:
-            $ref: '#/components/schemas/TransmitterInput'
+            $ref: "#/components/schemas/TransmitterInput"
         lastUpdate:
           type: string
           format: date-time
@@ -1362,13 +1362,13 @@ components:
           description: Use "unknown" if not known
           example: Cellnex
         location:
-          $ref: '#/components/schemas/Location'
+          $ref: "#/components/schemas/Location"
         postcode:
           type: string
           nullable: true
           pattern: ^\d{5}$
           description: Omitted means null
-          example: '28001'
+          example: "28001"
         lastUpdate:
           type: string
           format: date-time
@@ -1393,14 +1393,14 @@ components:
         siteOperator:
           type: string
         location:
-          $ref: '#/components/schemas/Location'
+          $ref: "#/components/schemas/Location"
         postcode:
           type: string
           nullable: true
         transmitters:
           type: array
           items:
-            $ref: '#/components/schemas/Transmitter'
+            $ref: "#/components/schemas/Transmitter"
         lastUpdate:
           type: string
           format: date-time
@@ -1424,7 +1424,7 @@ components:
         siteOperator:
           type: string
         location:
-          $ref: '#/components/schemas/Location'
+          $ref: "#/components/schemas/Location"
         postcode:
           type: string
           nullable: true
@@ -1435,7 +1435,7 @@ components:
           type: string
     TransmitterListItem:
       allOf:
-        - $ref: '#/components/schemas/Transmitter'
+        - $ref: "#/components/schemas/Transmitter"
         - type: object
           properties:
             placementId:
@@ -1454,7 +1454,7 @@ components:
                 siteOperator:
                   type: string
                 location:
-                  $ref: '#/components/schemas/Location'
+                  $ref: "#/components/schemas/Location"
                 postcode:
                   type: string
                   nullable: true
@@ -1528,8 +1528,8 @@ components:
         message:
           type: string
           description: Every failing path of the item, separated by "; "
-          example: 'location.lat: lat must be between 27 and 44; Unknown field:
-            transmitters.0.foo'
+          example: "location.lat: lat must be between 27 and 44; Unknown field:
+            transmitters.0.foo"
     ImportSummary:
       type: object
       properties:
@@ -1553,7 +1553,7 @@ components:
           type: array
           description: Failed items, sorted by index
           items:
-            $ref: '#/components/schemas/ImportError'
+            $ref: "#/components/schemas/ImportError"
     ImportDryRunSummary:
       type: object
       properties:
@@ -1580,7 +1580,7 @@ components:
           type: array
           description: Failed items, sorted by index
           items:
-            $ref: '#/components/schemas/ImportError'
+            $ref: "#/components/schemas/ImportError"
     MapFeature:
       type: object
       description: One located placement as a GeoJSON Point feature
@@ -1598,7 +1598,7 @@ components:
                 - Point
             coordinates:
               type: array
-              description: '[lon, lat], as stored'
+              description: "[lon, lat], as stored"
               minItems: 2
               maxItems: 2
               items:
@@ -1651,5 +1651,5 @@ components:
             features:
               type: array
               items:
-                $ref: '#/components/schemas/MapFeature'
+                $ref: "#/components/schemas/MapFeature"
 tags: []
