@@ -4,11 +4,17 @@ import mongoose, { PipelineStage } from 'mongoose';
 import { pipeline } from 'stream/promises';
 
 import PlacementModel from '../models/spainantennasModel';
-import { Location, Placement, Transmitter } from '../models/spainantennasTypes';
+import {
+  Location,
+  Placement,
+  Transmitter,
+  TRANSMITTER_TECHNOLOGIES,
+  TransmitterTechnology
+} from '../models/spainantennasTypes';
 import { RequestWithUser } from '../models/userTypes';
 import catchAsync from '../utils/catchAsync';
 import { checkValidation } from '../utils/checkValidation';
-import { IMPORT_BATCH_SIZE } from '../utils/consts';
+import { IMPORT_BATCH_SIZE, MAP_CACHE_MAX_AGE_SECONDS } from '../utils/consts';
 import {
   buildPlacementFilter,
   buildTransmitterPipelineFilters,
@@ -51,6 +57,17 @@ type ExportQuery = Pick<PlacementFilterQuery, 'status' | 'postcode' | 'type' | '
 
 // GET /stats query once validated and sanitized by getStatsValidation
 type StatsQuery = Pick<PlacementFilterQuery, 'status' | 'type' | 'technology'>;
+
+// GET /map query once validated and sanitized by getMapValidation
+type MapQuery = Pick<PlacementFilterQuery, 'status' | 'type' | 'technology'>;
+
+// One located placement as projected by the GET /map aggregation
+type MapPoint = {
+  _id: mongoose.Types.ObjectId;
+  lon: number;
+  lat: number;
+  technologies: TransmitterTechnology[];
+};
 
 // Lean placement as read by the export cursor
 type ExportDocument = Record<string, unknown>;
@@ -750,4 +767,60 @@ export const getStats = catchAsync(async (req: Request, res: Response) => {
   const totalCount = await PlacementModel.countDocuments(buildPlacementFilter(filters));
 
   return res.status(200).json({ status: 'success', totalCount });
+});
+
+/**
+ * Lists every located placement matching a query already checked by `getMapValidation`, as
+ * a GeoJSON FeatureCollection for the front's clustered map. Filters are ANDed; transmitter
+ * filters (`type`, `technology`) must match the same transmitter. Placements without
+ * coordinates are left out. Each feature is a Point `[lon, lat]` with `properties.id` (the
+ * placement id) and `properties.technologies`: the placement's distinct transmitter
+ * technologies in `TRANSMITTER_TECHNOLOGIES` order, all of them even when filtered. Sorted
+ * by `_id`, so the body (and its ETag) is stable. Public: no authentication, not paginated.
+ *
+ * Responds 200 with `{ status, total, data: FeatureCollection }` and
+ * `Cache-Control: public, max-age=MAP_CACHE_MAX_AGE_SECONDS`, or 400 when the query is
+ * invalid.
+ */
+export const getMap = catchAsync(async (req: Request, res: Response) => {
+  const validation = checkValidation(req, res);
+  if (validation !== undefined) {
+    return validation;
+  }
+
+  // Sanitized values: Express 5 re-parses req.query, dropping express-validator's changes
+  const filters = matchedData(req, { locations: ['query'] }) as MapQuery;
+  const points = await PlacementModel.aggregate<MapPoint>([
+    // No id filter here, so nothing needs the ObjectId cast aggregation skips. lat and lon
+    // are nullable as a pair: checking lat is enough
+    { $match: { ...buildPlacementFilter(filters), 'location.lat': { $ne: null } } },
+    { $sort: { _id: 1 } },
+    {
+      $project: {
+        lon: '$location.lon',
+        lat: '$location.lat',
+        // Keeping the enum values present in the placement gives distinct values in a
+        // fixed order, without sending every transmitter back
+        technologies: {
+          $filter: {
+            input: [...TRANSMITTER_TECHNOLOGIES],
+            cond: { $in: ['$$this', { $ifNull: ['$transmitters.technology', []] }] }
+          }
+        }
+      }
+    }
+  ]);
+
+  const features = points.map((point) => ({
+    type: 'Feature',
+    geometry: { type: 'Point', coordinates: [point.lon, point.lat] },
+    properties: { id: point._id.toString(), technologies: point.technologies }
+  }));
+
+  res.set('Cache-Control', `public, max-age=${MAP_CACHE_MAX_AGE_SECONDS}`);
+  return res.status(200).json({
+    status: 'success',
+    total: features.length,
+    data: { type: 'FeatureCollection', features }
+  });
 });

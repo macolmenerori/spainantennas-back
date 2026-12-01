@@ -5,4 +5,4 @@ minimumReleaseAgeExclude:
   - glob@14.0.5
 
 overrides:
-  'glob': '14.0.5'
+  'glob': '14.0.7'

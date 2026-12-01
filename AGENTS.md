@@ -76,6 +76,7 @@ Auth (`src/controllers/authController.ts`): `protect` reads only `Authorization:
 | DELETE | `/transmitter/:placementId/:transmitterId` | yes  | last one may be deleted                                              |
 | GET    | `/export`                                  | yes  | not paginated, streamed attachment; filters below; `?compact`        |
 | GET    | `/stats`                                   | no   | placement count; filters `status`, `type`, `technology`              |
+| GET    | `/map`                                     | no   | located placements as GeoJSON; not paginated; cached 5 min           |
 
 Filters:
 
@@ -86,7 +87,7 @@ Filters:
 - Query strictness: unknown query parameters -> 400 (`Unknown query parameter(s): ...`). Each parameter may appear once (a repeated key -> 400) and cannot be empty. `fields` accepts only `summary` (projection `{ transmitters: 0 }`).
 - Express 5 re-parses `req.query` on every access, so express-validator sanitizers don't stick: controllers read query values with `matchedData(req, { locations: ['query'] })`.
 
-Pagination (all GETs except `/export`, helpers in `src/utils/pagination.ts`): `page` default 1, `perPage` default `DEFAULT_PERPAGE`; both positive integers (else 400). `perPage` over `MAX_PERPAGE` is silently capped and the response echoes the capped value. A page past the end returns 200 with empty `results`; `totalPages` is 0 when nothing matches. Stable default sort by `_id`. `/placement` uses `find(...).lean()` and `countDocuments` in parallel; `/transmitter` uses two aggregates in parallel (see Filters).
+Pagination (all GETs except `/export`, `/stats` and `/map`, helpers in `src/utils/pagination.ts`): `page` default 1, `perPage` default `DEFAULT_PERPAGE`; both positive integers (else 400). `perPage` over `MAX_PERPAGE` is silently capped and the response echoes the capped value. A page past the end returns 200 with empty `results`; `totalPages` is 0 when nothing matches. Stable default sort by `_id`. `/placement` uses `find(...).lean()` and `countDocuments` in parallel; `/transmitter` uses two aggregates in parallel (see Filters).
 
 Responses:
 
@@ -138,6 +139,16 @@ Stats (`GET /stats`, `getStats`):
 - Query: only `status`, `type`, `technology` (same list rules as `/placement`, built with `buildPlacementFilter`). Anything else -> 400.
 - Counts **placements** with `countDocuments`, never transmitters. Transmitter filters combine in one `$elemMatch`; a placement counts once however many transmitters match. No filter = every placement. Sites without coordinates are counted, so `totalCount` equals `/placement`'s `total` for the same filters.
 - Response: 200 `{ status: "success", totalCount }` (0 when nothing matches). No caching.
+
+Map (`GET /map`, `getMap`): the front's only marker source. It fetches once per checked group (radio = `technology=FM,AM-MW,AM-LW`, TV = `TDT`, DAB = `DAB%2B`), merges the groups and clusters them client-side (Mapbox GeoJSON source, `cluster: true`). Chosen over server vector tiles: ~7k located placements is small for WebGL, and tiles would cost rate-limited requests on every pan.
+
+- Middleware: `getMapValidation` -> `getMap`. Public.
+- Query: only `status`, `type`, `technology` (same list rules as `/placement`, built with `buildPlacementFilter`). Anything else -> 400. No filter = every located placement.
+- Only placements with coordinates (`location.lat != null`; lat/lon are a pair). Transmitter filters combine in one `$elemMatch`; a placement appears once however many transmitters match.
+- One aggregate: `$match` (filter + lat check; no ids, so no cast needed) -> `$sort {_id: 1}` (stable body and ETag) -> `$project` of `lon`, `lat` and `technologies` (`$filter` over `TRANSMITTER_TECHNOLOGIES` kept when present in `transmitters.technology`: distinct, canonical order, no transmitters sent back). Rows are mapped to features in JS.
+- Response: 200 `{ status: "success", total, data: { type: "FeatureCollection", features } }`, `application/json`, `total = features.length` (0 and `[]` when nothing matches). Each feature: `geometry: { type: "Point", coordinates: [lon, lat] }` (stored values), `properties: { id, technologies }`. `technologies` lists all of the placement's technologies, even when filtered; `[]` without transmitters.
+- Caching: `Cache-Control: public, max-age=MAP_CACHE_MAX_AGE_SECONDS` (300, `src/utils/consts.ts`) plus Express's default weak ETag (`If-None-Match` -> 304). The map may lag a write by up to 5 min. No server-side cache.
+- Popup details stay on `GET /placement?id=a,b,c` (stacked co-located sites: one call with every id under the click).
 
 Delete transmitter (`DELETE /transmitter/:placementId/:transmitterId`, `deleteTransmitter`):
 

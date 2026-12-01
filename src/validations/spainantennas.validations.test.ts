@@ -7,6 +7,7 @@ import { MAX_NAME_LENGTH, MAX_SOURCE_LENGTH } from '../models/spainantennasTypes
 import {
   createPlacementValidation,
   exportPlacementsValidation,
+  getMapValidation,
   getPlacementsValidation,
   getStatsValidation,
   getTransmittersValidation,
@@ -874,10 +875,14 @@ describe('exportPlacementsValidation', () => {
   });
 });
 
-describe('getStatsValidation', () => {
+// GET /stats and GET /map accept the same query
+describe.each([
+  ['getStatsValidation', getStatsValidation],
+  ['getMapValidation', getMapValidation]
+])('%s', (_name, chains) => {
   const validateQuery = async (query: Record<string, unknown>) => {
     const req = { query } as unknown as Request;
-    for (const chain of getStatsValidation) {
+    for (const chain of chains) {
       await chain.run(req);
     }
     return {
