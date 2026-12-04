@@ -6,3 +6,4 @@ node_modules/
 
 description.md
 config.env
+.env
