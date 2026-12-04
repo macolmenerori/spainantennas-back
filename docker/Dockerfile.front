@@ -1,0 +1,27 @@
+FROM node:26-alpine AS base
+
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+ENV CI=true
+RUN npm install -g corepack && corepack enable && apk add --no-cache git
+
+WORKDIR /app
+RUN git clone https://github.com/macolmenerori/spainantennas-front.git .
+
+# Generate .env from build args. VITE_* vars are baked in at build time and read by the browser,
+# so the API URL must be reachable from the host (localhost), not the compose network.
+ARG NODE_ENV=production
+ARG VITE_API_BASE_URL=http://localhost:8083
+ARG VITE_MAPBOX_TOKEN
+RUN test -n "$VITE_MAPBOX_TOKEN" || (echo "VITE_MAPBOX_TOKEN build arg is required" >&2 && exit 1)
+RUN printf "NODE_ENV=%s\nVITE_API_BASE_URL=%s\nVITE_MAPBOX_TOKEN=%s\n" \
+  "$NODE_ENV" "$VITE_API_BASE_URL" "$VITE_MAPBOX_TOKEN" > .env
+
+FROM base AS build
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+RUN pnpm run build
+
+FROM nginx:stable-alpine
+COPY --from=build /app/dist/client /usr/share/nginx/html
+COPY --from=build /app/nginx.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80

@@ -4,11 +4,11 @@ Guidance for coding agents working on `spainantennas-back`.
 
 ## Project
 
-Express + TypeScript API over MongoDB (Mongoose) serving radio/TV antenna sites in Spain. A future React front (`spainantennas-front`) will show them on a map. Deployed on Heroku (eco dynos). Mirrors the structure and conventions of [rainlogger-back](https://github.com/macolmenerori/rainlogger-back) and [opensesame-back](https://github.com/macolmenerori/opensesame-back): check those repos when unsure how something is done.
+Express + TypeScript API over MongoDB (Mongoose) serving radio/TV antenna sites in Spain. The React front ([spainantennas-front](https://github.com/macolmenerori/spainantennas-front)) shows them on a map. Deployed on Heroku (eco dynos). Mirrors the structure and conventions of [rainlogger-back](https://github.com/macolmenerori/rainlogger-back) and [opensesame-back](https://github.com/macolmenerori/opensesame-back): check those repos when unsure how something is done.
 
 ## Stack
 
-- Node >= 24, TypeScript 6 (strict, CommonJS, `src/` -> `dist/`), pnpm 12 (always use `pnpm`).
+- Node >= 26, TypeScript 6 (strict, CommonJS, `src/` -> `dist/`), pnpm 12 (always use `pnpm`).
 - Single `tsconfig.json`: `module: nodenext` (emits CJS because package.json has no `"type": "module"`), `target: es2025` (`RegExp.escape` available), `isolatedModules`, `noImplicitOverride`, `noFallthroughCasesInSwitch`. No `verbatimModuleSyntax` (rejects `import` in CJS-mode files). No source maps. No path alias yet (tsc doesn't rewrite `@/` imports; use relative imports).
 - Tests are co-located as `src/**/*.test.ts` and excluded from `tsconfig.json`, so `tsc` never emits them (and `pnpm types` doesn't check them; neither does it check `scripts/`).
 - `pnpm-workspace.yaml` `allowBuilds` lists packages allowed (or explicitly denied) to run install scripts; esbuild (via tsx) is denied, its binary works without it.
@@ -187,4 +187,4 @@ Body rules:
 
 - `data/` is gitignored source data; never commit it or edit it from this repo.
 - `description.md` is the original project brief, kept for reference and gitignored. This file is the source of truth when they differ.
-- `docker/` holds the demo stack (`docker compose up --build`: seeded MongoDB, opensesame-back, this API; front to be added when it exists). Its Dockerfiles `git clone` opensesame-back and this repo from GitHub, so the demo runs pushed `master`, not local changes. Seed data lives in `docker/init-mongo.js` (real placements copied from `data/`, transmitters with `new ObjectId()`); keep it valid against the schema when the model changes. `docker/**` is ESLint-ignored (mongosh globals).
+- `docker/` holds the demo stack (`docker compose up -d`: seeded MongoDB, opensesame-back, this API, spainantennas-front on nginx port 80). The front needs `docker/.env` with `MAPBOX_TOKEN` (copied from `docker/.env.example`; `.env` is gitignored), baked in at build time. Its Dockerfiles `git clone` opensesame-back, this repo and spainantennas-front from GitHub, so the demo runs pushed `master`, not local changes. `docker/` is mirrored byte-for-byte in spainantennas-front; change both repos together. Seed data lives in `docker/init-mongo.js` (real placements copied from `data/`, transmitters with `new ObjectId()`); keep it valid against the schema when the model changes. `docker/**` is ESLint-ignored (mongosh globals).
